@@ -147,4 +147,36 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(result['state'], 'ready')
             self.assertEqual(list((Path(d)/'kit').iterdir()), [])
 
+    def test_parallel_download_failure_waits_and_cleans_all_files(self):
+        import threading
+        rendezvous = threading.Barrier(2)
+        class Ssh:
+            def run(self, command, path, timeout):
+                if path: raise AssertionError('Unverified kit must not be uploaded')
+                return json.dumps(dict(rc=0, out='ok', err=''))
+        class Log:
+            def onLine(self, line): pass
+        def download(url, maximum, dest=None, **kwargs):
+            if dest:
+                Path(dest).write_bytes(b'abc')
+                rendezvous.wait(timeout=5)
+                if 'mgu-deploy' in Path(dest).name: raise ValueError('download interrupted')
+                return None
+            if url.endswith('/releases/tags/catalog'):
+                return json.dumps(dict(assets=[dict(name='catalog.json', browser_download_url='https://example.org/catalog')])).encode()
+            return json.dumps(dict(schema=2, components=[entry(), entry('mgu-render', True)])).encode()
+        with tempfile.TemporaryDirectory() as d, patch.object(installer, 'download', side_effect=download):
+            with self.assertRaisesRegex(ValueError, 'download interrupted'):
+                installer.install(d, Ssh(), Log())
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    def test_status_uses_one_json_probe(self):
+        class Ssh:
+            def run(self, command, path, timeout):
+                self_case.assertEqual(command.count(' status'), 1)
+                self_case.assertIn('status --json', command)
+                return json.dumps(dict(rc=0, out='active\n' + json.dumps(dict(unit=dict(hmi='ID7'), components=[dict(id='robertn_store', kind='app')])), err=''))
+        self_case = self
+        self.assertEqual(installer.status(Ssh(), ())['state'], 'ready')
+
 if __name__=='__main__':unittest.main()

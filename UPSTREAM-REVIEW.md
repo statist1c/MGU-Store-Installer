@@ -1,3 +1,25 @@
+# Upstream review — 3 December 2026
+
+Compared the previous pinned revision `fc5750a8474359ad20c1c01cf29d997ff7f2d621` with current upstream HEAD `92de68eb324bbfea0ea0ce6c592e94129d29a341` (1 December 2026).
+
+## Android changes in v0.2.2
+
+The retained installer and its command constants/source seed match the new revision. The restart command validates the lock PID and boot ID, disables glob expansion and uses a per-process temporary restart marker. First-install downloads use four workers and gzip level 1; each artifact still requires exact size and SHA-256. All workers finish before failure cleanup, and a failed download cannot reach SSH upload. Status uses one JSON probe instead of running deploy status twice.
+
+The source seed includes owner-qualified repository IDs and hexlay/idrive7-system-monitor. This applies when upstream seeds a new configuration; the Android app does not rewrite existing car sources.
+
+## Component updates and scope
+
+The published catalog currently offers app-privacy 1.7.7, mgu-deploy 0.8.36, mgu-python 1.0.3, mgu-render 0.6.29, mgu-updater 0.8.65, mgu-uplink 0.7.20 and robertn_store 0.9.48. They are downloaded and verified during installation, so their head-unit fixes require no duplicate Android implementation. No unpublished head-unit code is bundled.
+
+The upstream Phone API retains the source-probe/source-add/source-remove and token-add/token-remove requests used here. Its source-probe response channels remain compatible. The current upstream Phone page additionally provides component management and Wi-Fi controls. The native app retains its existing subset; README documents this scope. Computer-only path quoting, Windows SSH binding, ENET discovery and uninstall changes do not map to existing Android features.
+
+## Validation and limits
+
+See VALIDATION.md for local checks. Real-car installation, physical phone routing and restart behavior remain unverified. The uppercase README warning is retained. No GitHub Release is created by this update; the maintainer uploads releases manually.
+
+---
+
 # Upstream compatibility review — v0.2.1
 
 Reviewed 15 November 2026 against mgu-store HEAD `fc5750a8474359ad20c1c01cf29d997ff7f2d621`. This is the same upstream revision originally retained; this review fixes Android-port differences rather than claiming a new upstream release.

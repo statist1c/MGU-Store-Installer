@@ -3,6 +3,7 @@
 Only a published catalog is accepted. All artifacts require size and SHA-256.
 Shell scripts in upstream_commands.json are copied verbatim from mgu-install.js.
 """
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
@@ -25,7 +26,7 @@ MAX_ARTIFACT = 160 * 1024 * 1024
 def download(url, maximum, dest=None, accept='application/octet-stream'):
     if not url.startswith('https://'):
         raise ValueError('Package downloads require HTTPS')
-    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.1'})
+    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.2'})
     with urllib.request.urlopen(req, timeout=45) as response:
         if not response.url.startswith('https://'):
             raise ValueError('Refused insecure redirect')
@@ -174,8 +175,7 @@ def status(ssh, optional_ids=('mgu-render', 'mgu-uplink')):
     services += [(cid, cid + ('.socket' if cid == 'mgu-render' else '.service'))
                  for cid in optional_ids if cid in ('mgu-render', 'mgu-uplink')]
     deploy = 'sh /var/opt/mgu-deploy/mgu-deploy.sh'
-    commands = [deploy + ' status >&2']
-    commands += ['if [ -e /var/opt/' + cid + '/current ]; then systemctl is-active ' + unit +
+    commands = ['if [ -e /var/opt/' + cid + '/current ]; then systemctl is-active ' + unit +
                  ' 2>/dev/null || true; else echo absent; fi' for cid, unit in services]
     commands += [deploy + ' status --json 2>/dev/null | tail -n 1']
     return assess_status(execute(ssh, '; '.join(commands), timeout=180), [cid for cid, _ in services])
@@ -199,17 +199,20 @@ def install(root, ssh, callback, renderer=True, uplink=True):
     chosen = validate_catalog(catalog, renderer, uplink)
     files = []
     try:
-        for entry in chosen:
+        # Register every destination before workers start; the pool waits before cleanup.
+        files.extend(root / entry['artifact']['name'] for entry in chosen)
+        def fetch(entry):
             artifact = entry['artifact']
             say('Downloading and verifying ' + artifact['name'])
             path = root / artifact['name']
-            files.append(path)
             download(artifact['url'], artifact['size'], path)
             checked_file(path, artifact)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(fetch, chosen))
         kit = root / 'install-kit.tgz'
         files.append(kit)
         deploy = next(e for e in chosen if e['id'] == 'mgu-deploy')
-        with tarfile.open(kit, 'w:gz') as archive:
+        with tarfile.open(kit, 'w:gz', compresslevel=1) as archive:
             for name, data, mode in deploy_files(root / deploy['artifact']['name']):
                 add_bytes(archive, name, data, mode)
             for entry in chosen:

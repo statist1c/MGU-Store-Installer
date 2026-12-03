@@ -4,9 +4,11 @@
 
 # MGU Store Installer
 
-Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.1**, 15 November 2026.
+Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.2**, 3 December 2026.
 
-New in v0.2.1: upstream-compatible staging cleanup, restart-refusal handling and post-install service/tile readiness checks. See [release notes](RELEASE-NOTES-v0.2.1.md).
+New in v0.2.2: updated upstream restart protection and default sources, four concurrent verified downloads and faster kit compression. See [release notes](RELEASE-NOTES-v0.2.2.md).
+
+Added in v0.2.1: upstream-compatible staging cleanup, restart-refusal handling and post-install service/tile readiness checks. See [release notes](RELEASE-NOTES-v0.2.1.md).
 
 Added in v0.2.0: the selected MGU STORE / BMW icon and GitHub app updater. In Settings → App updates, use **Check now** or leave daily automatic checks enabled. Downloads and installation require your choice. See [update behavior, permissions and signing requirements](APP-UPDATES.md).
 
@@ -51,7 +53,7 @@ The phone needs internet for HTTPS access to public GitHub releases. SSH is rout
 
 On the head unit: **Store → Settings → Phone access → On**. Join the car hotspot. Scan its QR code using the phone's normal QR reader, copy the complete `http://...:8470/#t=...` link and paste it into the app's **Store** tab. This app does not include an in-app QR scanner. The token stays in memory and is forgotten when disconnected or the process ends. Refresh manually for new state.
 
-The upstream HTTP API allows sources/accounts/proxy operations, state and logs. It **does not expose install, update, remove-app, check-now or restart operations**. This app therefore performs app management on the head unit's Store screen. Its separate Setup restart uses authenticated SSH. This version does not implement every upstream phone-page feature (proxy editing and GitHub device login are omitted); GitHub token accounts are supported.
+The Android companion implements source/account operations, state and logs. The current upstream Phone page also supports component management, catalog checks, Wi-Fi and other controls; these additional controls are not implemented in this native app. Use the head unit's Store screen or its upstream Phone page for component management. Its separate Setup restart uses authenticated SSH. This version does not implement every upstream phone-page feature (proxy editing and GitHub device login are omitted); GitHub token accounts are supported.
 
 Phone access is plain HTTP by upstream design. Use a trusted vehicle hotspot, avoid sharing its bearer link, and turn Phone access off when done. API requests are restricted to literal private IPv4 destinations, never follow redirects, and send tokens only in the Authorization header. The server may rate-limit invalid tokens; obtain a new link after Phone access rotates its token.
 
@@ -96,7 +98,7 @@ adb shell am instrument -w dev.mgu.store.installer.test/dev.mgu.store.SmokeTest
 
 The non-vehicle integration check `python tools/verify_published_release.py` downloads current public packages, validates them and inspects a generated kit with a mocked SSH adapter. It never connects to a vehicle.
 
-Source reference: upstream commit **fc5750a8474359ad20c1c01cf29d997ff7f2d621**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
+Source reference: upstream commit **92de68eb324bbfea0ea0ce6c592e94129d29a341**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
 
 Differences from the computer installer: public catalog releases only, every artifact must have a SHA-256 (no legacy release-list fallback), explicit IPv4 host/network selection, and a coding check must positively return `ok`. Missing or unrecognized coding checks stop installation. No private release download, USB repository creation/import, token bootstrapping during installation or automatic restart. The app interprets the deploy tool’s service/tile status and flags missing or malformed status as unverified; confirm the result on the head-unit screen.
 

@@ -1,3 +1,16 @@
+# v0.2.2 validation — 3 December 2026
+
+- Fifteen Python regression tests passed, including parallel-download failure cleanup and the single JSON status probe.
+- Upstream contract check passed: command constants, source seed and ten ID7/ID8 tile scenarios match retained upstream `92de68eb324bbfea0ea0ce6c592e94129d29a341`.
+- All seven current public release artifacts passed size/SHA-256 verification; assembled kit passed inspection. SSH was mocked; no vehicle contacted.
+- Android assembleDebug, lint and instrumentation compilation passed. Lint reports existing warnings; no errors.
+- In-place x86-64 Android emulator upgrade from v0.2.1 to v0.2.2 passed. Runtime smoke passed embedded Python, bundled commands, SHA-256, Phone access URL validation and live GitHub HTTPS metadata.
+- Packaged legal-notice hashes and full notice assets passed verification. APK signer matches prior supplied APKs (SHA-256 certificate `8b7e339ac0b43580b6db9d5723d814c1df4102ca321db492b604c03eb60a4271`).
+- Initial install attempts on two existing 32-bit emulators could not run the 64-bit APK. Validation used the compatible x86-64 emulator; supported APK ABIs remain ARM64 and x86-64.
+- No real head unit, physical phone/adapter, SSH session to a vehicle or hardware restart was tested. No GitHub Release created.
+
+---
+
 # Validation — v0.2.1
 
 Date: 15 November 2026. See [UPSTREAM-REVIEW.md](UPSTREAM-REVIEW.md) for the source comparison and regression details.

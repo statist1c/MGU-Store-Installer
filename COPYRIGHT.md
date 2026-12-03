@@ -2,7 +2,7 @@
 
 The original **mgu-store** project is maintained by **Robert Nisipeanu and its contributors**: https://github.com/robertnisipeanu/mgu-store . The original authors retain their copyright.
 
-The Android installer adapts upstream commit `fc5750a8474359ad20c1c01cf29d997ff7f2d621`:
+The Android installer adapts upstream commit `92de68eb324bbfea0ea0ce6c592e94129d29a341`:
 
 - `vendor/mgu-install.js` retains the upstream installer source.
 - `android/app/src/main/python/upstream_commands.json` retains its `RUN_SH`, `CODING_CHECK` and `RESTART` constants.

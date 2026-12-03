@@ -16,7 +16,7 @@ The release asset digest was checked against the locally built APK when this rec
 
 | Component | Source |
 | --- | --- |
-| mgu-store | https://github.com/robertnisipeanu/mgu-store/tree/fc5750a8474359ad20c1c01cf29d997ff7f2d621 |
+| mgu-store | https://github.com/robertnisipeanu/mgu-store/tree/92de68eb324bbfea0ea0ce6c592e94129d29a341 |
 | JSch 2.28.8 | https://github.com/mwiede/jsch/tree/jsch-2.28.8 |
 | Bouncy Castle 1.87 | https://github.com/bcgit/bc-java/tree/r1rv87 |
 | Chaquopy 17.2.0 runtime, Android patches and build scripts | https://github.com/chaquo/chaquopy/tree/17.2.0 |
