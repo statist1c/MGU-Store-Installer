@@ -2,6 +2,16 @@
 
 Project source and build files: https://github.com/statist1c/MGU-Store-Installer
 
+## Published v0.2.3 APK
+
+- [Release](https://github.com/statist1c/MGU-Store-Installer/releases/tag/v0.2.3); version `0.2.3`, Android versionCode `5`.
+- APK: `MGU-Store-Installer-v0.2.3.apk`; SHA-256 `74e2a36e8df723d9db81342fd4a5683d3cdfdcdd643308c463e433564ebbff77`.
+- Corresponding source commit: [`eec26da0ee99aac49dcdeb7737a8f60704faf973`](https://github.com/statist1c/MGU-Store-Installer/tree/eec26da0ee99aac49dcdeb7737a8f60704faf973).
+- [Matching source ZIP](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-source.zip); SHA-256 `c7ab51e475f9fa33f48f1ce75b1f617ee616c537e819c3dc1b2af50657f04646`.
+- [Checksums](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-SHA256SUMS.txt). Uploaded asset digests were verified against local files.
+
+Later README/provenance updates do not change this APK or its matching source archive.
+
 ## Published v0.2.0 APK
 
 - File: `MGU-Store-Installer-v0.2.0.apk`

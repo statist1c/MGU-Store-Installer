@@ -6,7 +6,25 @@
 
 Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.3**, 15 December 2026.
 
-New in v0.2.3: upload space/inode guards, exclusive first-install slot, temporary-download retries and connection-loss diagnosis. See [release notes](RELEASE-NOTES-v0.2.3.md).
+## Download v0.2.3
+
+- [Android APK](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3.apk)
+- [Matching source ZIP](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-source.zip)
+- [SHA-256 checksums](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-SHA256SUMS.txt)
+- [Release page and notes](https://github.com/statist1c/MGU-Store-Installer/releases/tag/v0.2.3)
+
+## Changes in v0.2.3
+
+- Checks writable storage, free space (with a 512 MiB reserve) and free inodes before extracting the installation kit.
+- Waits for earlier installations and prevents overlapping first-install uploads.
+- Retries temporary download failures up to three times while retaining package size and SHA-256 verification.
+- Makes read-only reconnection checks after a connection loss and reports whether the head unit restarted, installation continues, or the result is uncertain. It never resends the kit automatically.
+- Uses updated upstream restart and coding checks.
+- Retains the selected icon, app-update settings and pinned SSH host-key verification.
+
+Build, lint, license verification and emulator upgrade checks passed, including **22 installer tests inside Android**. **Real-vehicle operation remains untested.** See [full release notes](RELEASE-NOTES-v0.2.3.md) and [validation details](VALIDATION.md).
+
+## Earlier changes
 
 Added in v0.2.2: updated upstream restart protection and default sources, four concurrent verified downloads and faster kit compression. See [release notes](RELEASE-NOTES-v0.2.2.md).
 
