@@ -4,9 +4,11 @@
 
 # MGU Store Installer
 
-Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.2**, 3 December 2026.
+Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.3**, 15 December 2026.
 
-New in v0.2.2: updated upstream restart protection and default sources, four concurrent verified downloads and faster kit compression. See [release notes](RELEASE-NOTES-v0.2.2.md).
+New in v0.2.3: upload space/inode guards, exclusive first-install slot, temporary-download retries and connection-loss diagnosis. See [release notes](RELEASE-NOTES-v0.2.3.md).
+
+Added in v0.2.2: updated upstream restart protection and default sources, four concurrent verified downloads and faster kit compression. See [release notes](RELEASE-NOTES-v0.2.2.md).
 
 Added in v0.2.1: upstream-compatible staging cleanup, restart-refusal handling and post-install service/tile readiness checks. See [release notes](RELEASE-NOTES-v0.2.1.md).
 
@@ -44,7 +46,7 @@ The phone needs internet for HTTPS access to public GitHub releases. SSH is rout
 1. Export your private Root Companion backup and securely extract the **private key file**. The key picker accepts a key, not the entire backup ZIP. Keep the original backup safe.
 2. In **Setup**, enter the SSH address/port, choose the vehicle network, import the key and enter its passphrase if required. Enable legacy RSA/SHA-1 only if the unit needs it.
 3. Tap **Read deploy status / check SSH**. On first use it stops at host verification. Return to Setup and compare the shown fingerprint against a separately trusted fingerprint for your unit. Save it only after that comparison; retry the operation. A missing deploy tool can make the status command fail even when SSH authentication succeeds.
-4. Choose optional renderer/uplink components, tap **Install MGU Store**, review the confirmation and follow **Monitor**. Do not interrupt the connection. A remote timeout or phone disconnect does not guarantee that the remote process stopped; inspect status before retrying.
+4. Choose optional renderer/uplink components, tap **Install MGU Store**, review the confirmation and follow **Monitor**. Do not interrupt the connection. The app waits for an existing installation before uploading, and checks writable storage, free space and inodes. A lost connection triggers read-only reconnection checks for up to three minutes; it never resends the kit automatically. Inspect status and the Store screen before retrying.
 5. Check the Store on the head unit. Restart after installation if needed, then use the Store's own screen for app installation, updates and removal.
 
 **iDrive 8:** upstream says real-car iDrive 8 support is untested and installs/removals take effect after a head-unit restart. This Android installer is also **not yet tested on any real vehicle**. Emulator and package checks do not establish vehicle compatibility.
@@ -61,7 +63,7 @@ Phone access is plain HTTP by upstream design. Use a trusted vehicle hotspot, av
 
 Imported keys live in Android private app storage. Android cloud backup and device transfer are excluded. The key is not stored in the Android hardware keystore: a rooted/compromised phone can access app data. Passphrases are not saved. The app can delete its imported key and saved host pins in Settings. Do not clear app data or uninstall until you have your own key backup.
 
-Session output is in memory, limited to the most recent 500,000 characters; export it before leaving the session. Process death loses that output. Android may stop a foreground service despite a wake lock. Do not blindly retry after an interrupted installation. The generated kit is removed from the phone on normal success/failure; upstream deploy cleanup handles abandoned remote staging folders. The app does not uninstall the Store or restore vehicle coding.
+Session output is in memory (the computer installer’s persistent log files are not implemented), limited to the most recent 500,000 characters; export it before leaving the session. Process death loses that output. Android may stop a foreground service despite a wake lock. Do not blindly retry after an interrupted installation. Downloads retry transient network errors, HTTP 429 and server failures up to three times; validation errors are not retried. The generated kit is removed from the phone on normal success/failure; upstream deploy cleanup handles abandoned remote staging folders. The app does not uninstall the Store or restore vehicle coding.
 
 ## Build from source
 
@@ -98,7 +100,7 @@ adb shell am instrument -w dev.mgu.store.installer.test/dev.mgu.store.SmokeTest
 
 The non-vehicle integration check `python tools/verify_published_release.py` downloads current public packages, validates them and inspects a generated kit with a mocked SSH adapter. It never connects to a vehicle.
 
-Source reference: upstream commit **92de68eb324bbfea0ea0ce6c592e94129d29a341**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
+Source reference: upstream commit **9fe6b80e5e11c9aca48a367f10efc03f4293825e**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
 
 Differences from the computer installer: public catalog releases only, every artifact must have a SHA-256 (no legacy release-list fallback), explicit IPv4 host/network selection, and a coding check must positively return `ok`. Missing or unrecognized coding checks stop installation. No private release download, USB repository creation/import, token bootstrapping during installation or automatic restart. The app interprets the deploy tool’s service/tile status and flags missing or malformed status as unverified; confirm the result on the head-unit screen.
 

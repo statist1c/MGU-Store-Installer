@@ -4,6 +4,11 @@ Only a published catalog is accepted. All artifacts require size and SHA-256.
 Shell scripts in upstream_commands.json are copied verbatim from mgu-install.js.
 """
 from concurrent.futures import ThreadPoolExecutor
+import http.client
+import gzip
+import math
+import socket
+import urllib.error
 import hashlib
 import io
 import json
@@ -23,10 +28,10 @@ VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z')
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._@+-]{0,220}\.tgz\Z')
 MAX_ARTIFACT = 160 * 1024 * 1024
 
-def download(url, maximum, dest=None, accept='application/octet-stream'):
+def download_once(url, maximum, dest=None, accept='application/octet-stream'):
     if not url.startswith('https://'):
         raise ValueError('Package downloads require HTTPS')
-    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.2'})
+    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.3'})
     with urllib.request.urlopen(req, timeout=45) as response:
         if not response.url.startswith('https://'):
             raise ValueError('Refused insecure redirect')
@@ -44,6 +49,98 @@ def download(url, maximum, dest=None, accept='application/octet-stream'):
             return None if dest else out.getvalue()
         finally:
             out.close()
+
+def download(url, maximum, dest=None, accept='application/octet-stream'):
+    for attempt in range(3):
+        try:
+            return download_once(url, maximum, dest, accept)
+        except urllib.error.HTTPError as error:
+            if error.code != 429 and error.code < 500:
+                raise
+            error.close()
+            if attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout, http.client.IncompleteRead):
+            if attempt == 2:
+                raise
+        time.sleep(3 * (attempt + 1))
+
+
+def kit_upload(kit, stage):
+    """Upstream writable-mount, space, inode and exclusive-slot guards."""
+    if not re.fullmatch(r'/var/opt/mgu-deploy-kit-[0-9]+', stage):
+        raise ValueError('Unsafe staging path')
+    size = expanded = 0
+    with tarfile.open(kit, 'r:gz') as archive:
+        for member in archive.getmembers():
+            size += member.size + 4096
+            if member.name.endswith('.tgz'):
+                with gzip.GzipFile(fileobj=archive.extractfile(member)) as stream:
+                    total = 0
+                    while True:
+                        chunk = stream.read(128 * 1024)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > MAX_ARTIFACT:
+                            raise ValueError('Expanded package exceeds size limit')
+                    expanded += total
+    required = math.ceil((size + 2 * expanded) / 1048576) + 512
+    return COMMANDS['upload'].replace('%REQUIRED_MIB%', str(required)).replace('%STAGE%', stage)
+
+
+def run_held(ssh):
+    reply = json.loads(str(ssh.run(COMMANDS['held'], '', 30)))
+    if reply.get('rc') != 0:
+        return None
+    lines = [line.strip() for line in reply.get('out', '').splitlines() if line.strip()]
+    if not lines:
+        return None
+    return dict(pid=lines[0] if len(lines) > 1 else None, boot=lines[-1])
+
+
+def wait_for_earlier_run(ssh, say, maximum=3600):
+    start = time.monotonic()
+    silent_since = None
+    announced = False
+    while True:
+        held = run_held(ssh)
+        if held is None:
+            if not announced:
+                raise RuntimeError('Cannot read the head-unit installation lock. Check the connection before retrying.')
+            if silent_since is None:
+                silent_since = time.monotonic()
+            if time.monotonic() - silent_since >= 180:
+                raise RuntimeError('The head unit stopped answering while waiting for an earlier installation. Check the connection before retrying.')
+        else:
+            silent_since = None
+            if not held['pid']:
+                return held['boot']
+            if not announced:
+                say('An earlier installation is running on the head unit. Waiting for it to finish…')
+                announced = True
+        if time.monotonic() - start >= maximum:
+            raise RuntimeError('An earlier installation is still running. No kit was uploaded. Inspect the head unit before retrying.')
+        time.sleep(10)
+
+
+def lost_during_install(ssh, boot, say, maximum=180):
+    say('Connection lost during installation. Waiting for the head unit; the kit will not be sent again automatically.')
+    start = time.monotonic()
+    while True:
+        held = run_held(ssh)
+        if held:
+            if held['boot'] != boot:
+                detail = 'The head unit restarted during installation.'
+            elif held['pid']:
+                detail = 'Installation is still running on the head unit.'
+            else:
+                detail = 'Installation may not have finished.'
+            raise RuntimeError(detail + ' Check the Store screen and read status before retrying.')
+        if time.monotonic() - start >= maximum:
+            raise RuntimeError('The head unit has not answered for three minutes. Check power and the connection before reading status or retrying.')
+        time.sleep(10)
+
 
 def validate_catalog(catalog, renderer=True, uplink=True):
     if catalog.get('schema') not in (1, 2) or not isinstance(catalog.get('components'), list):
@@ -223,11 +320,15 @@ def install(root, ssh, callback, renderer=True, uplink=True):
             add_bytes(archive, 'sources.json', (HERE / 'sources.json').read_bytes())
         # The upstream deploy tool only cleans abandoned mgu-deploy-kit-<digits> directories.
         stage = '/var/opt/mgu-deploy-kit-' + str(time.time_ns())
-        say('Uploading verified kit. Keep the phone connected and vehicle on stable power.')
         # Only the generated staging directory is removed. No supplied values enter shell text.
-        command = ('umask 022 && mkdir -m 700 ' + stage + ' && tar -xzf - -C ' + stage +
-                   ' && { sh ' + stage + '/run.sh; st=$?; rm -rf ' + stage + '; exit $st; }')
-        execute(ssh, command, str(kit), 3600)
+        command = kit_upload(kit, stage)
+        boot = wait_for_earlier_run(ssh, say)
+        say('Uploading verified kit. Keep the phone connected and vehicle on stable power.')
+        reply = json.loads(str(ssh.run(command, str(kit), 3600)))
+        if reply.get('rc') in (255, -1):
+            lost_during_install(ssh, boot, say)
+        if reply.get('rc') != 0:
+            raise RuntimeError('Remote install failed (%s): %s' % (reply.get('rc'), reply.get('err', '')[-2500:]))
         say('Install command completed. Reading deploy status…')
         withs = [e['id'] for e in chosen if e['id'] in ('mgu-render', 'mgu-uplink')]
         result = status(ssh, withs)

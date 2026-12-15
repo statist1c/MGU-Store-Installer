@@ -1,3 +1,29 @@
+# Upstream review — 15 December 2026
+
+Compared v0.2.2's pinned `92de68eb324bbfea0ea0ce6c592e94129d29a341` with current upstream `9fe6b80e5e11c9aca48a367f10efc03f4293825e` (14 December 2026).
+
+## v0.2.3 Android changes
+
+The retained installer and its command data now match the reviewed revision. Coding checks recognize upstream's MainApp source/bundle entry points. Restart and read-only lock probes use upstream's boot-aware lock parsing.
+
+Upload commands reproduce upstream kitUpload: writable /var/opt mount, free space based on the kit's files plus twice its expanded packages and a 512 MiB reserve, at least 2048 free inodes, a first-install slot in /run, per-boot staging markers and EXIT/signal cleanup traps. Python measures expanded gzip data as a bounded stream instead of holding a decompressed package in memory. The complete generated command is compared with upstream in the contract check.
+
+Before uploading, the app polls an earlier deployment/first-install slot for up to an hour. If the connection is lost during upload/install, it reconnects for read-only boot/lock probes for up to three minutes. A loss never becomes a success report and never causes an automatic upload or install retry. The same pinned host fingerprint and imported identity remain required on reconnect.
+
+Downloads retry transient network failures, HTTP 429 and 5xx up to three attempts with bounded backoff. Each retry starts its destination file again; size or checksum failures are not bypassed. The wake-lock maximum covers the earlier-install wait and the existing remote-operation timeout.
+
+## Published components and Phone access
+
+Live verification used app-privacy 1.8.1, mgu-deploy 0.8.45, mgu-python 1.0.3, mgu-render 0.6.34, mgu-updater 0.8.86, mgu-uplink 0.7.29 and robertn_store 0.9.60. All are downloaded from the published catalog, not bundled as modified head-unit code.
+
+The updater now implements its HTTP server in Go. Its /api/state, /api/logs and /api/op routes, bearer authentication and source/account operations used by this app remain available. Native controls retain their existing scope. Computer-only key-folder discovery, desktop dialogs, persistent per-run log files, diagnostic discovery and uninstall are not ported. Android still imports an explicit private key, verifies host pins and offers bounded in-memory log export. The stricter requirement for a recognized positive coding result is retained.
+
+## Validation and limits
+
+See VALIDATION.md. The uppercase real-vehicle warning and selected logo are retained. No real head unit or physical connection was tested, and no GitHub Release is created.
+
+---
+
 # Upstream review — 3 December 2026
 
 Compared the previous pinned revision `fc5750a8474359ad20c1c01cf29d997ff7f2d621` with current upstream HEAD `92de68eb324bbfea0ea0ce6c592e94129d29a341` (1 December 2026).

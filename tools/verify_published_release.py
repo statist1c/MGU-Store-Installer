@@ -8,9 +8,10 @@ class Log:
  def onLine(self,x): print(x,flush=True)
 class Ssh:
  def run(self,command,path,timeout):
+  if command==installer.COMMANDS['held']:return json.dumps(dict(rc=0,out='boot-test\n',err=''))
   if command==installer.COMMANDS['coding']:return json.dumps(dict(rc=0,out='ok',err=''))
   if path:
-   assert re.search(r'/var/opt/mgu-deploy-kit-[0-9]+(?: |/)', command)
+   assert re.search(r"/var/opt/mgu-deploy-kit-[0-9]+(?: |/|')", command)
    with tarfile.open(path) as t:
     ns=t.getnames()
     assert 'mgu-deploy.sh' in ns and 'sources.json' in ns and 'run.sh' in ns

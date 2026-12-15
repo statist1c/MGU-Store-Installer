@@ -122,10 +122,11 @@ class InstallerTests(unittest.TestCase):
             class Ssh:
                 transferred = False
                 def run(self, command, path, timeout):
-                    if command == installer.COMMANDS['coding']: out = 'ok'
+                    if command == installer.COMMANDS['held']: out = 'boot-test\n'
+                    elif command == installer.COMMANDS['coding']: out = 'ok'
                     elif path:
                         self.transferred = True
-                        self_case.assertRegex(command, r'/var/opt/mgu-deploy-kit-[0-9]+(?: |/)')
+                        self_case.assertRegex(command, r"/var/opt/mgu-deploy-kit-[0-9]+(?: |/|')")
                         self_case.assertNotIn('mgu-deploy-kit-android-', command)
                         with tarfile.open(path) as archive:
                             self_case.assertIn('mgu-deploy.sh', archive.getnames())
@@ -178,5 +179,57 @@ class InstallerTests(unittest.TestCase):
                 return json.dumps(dict(rc=0, out='active\n' + json.dumps(dict(unit=dict(hmi='ID7'), components=[dict(id='robertn_store', kind='app')])), err=''))
         self_case = self
         self.assertEqual(installer.status(Ssh(), ())['state'], 'ready')
+
+    def test_download_retries_temporary_http_errors(self):
+        import urllib.error
+        for code in (429, 500, 503):
+            error = urllib.error.HTTPError('https://example.org/a', code, 'temporary', {}, None)
+            with self.subTest(code=code), patch.object(installer, 'download_once', side_effect=[error, b'ok']) as fetch, patch.object(installer.time, 'sleep'):
+                self.assertEqual(installer.download('https://example.org/a', 10), b'ok')
+                self.assertEqual(fetch.call_count, 2)
+
+    def test_download_does_not_retry_permanent_or_size_errors(self):
+        import urllib.error
+        for error in (urllib.error.HTTPError('https://example.org', 404, 'missing', {}, None), ValueError('oversized')):
+            with patch.object(installer, 'download_once', side_effect=error) as fetch, self.assertRaises(type(error)):
+                installer.download('https://example.org', 10)
+            self.assertEqual(fetch.call_count, 1)
+
+    def test_download_retry_limit_and_partial_file_replacement(self):
+        with patch.object(installer, 'download_once', side_effect=TimeoutError('offline')) as fetch, patch.object(installer.time, 'sleep'), self.assertRaises(TimeoutError):
+            installer.download('https://example.org', 10)
+        self.assertEqual(fetch.call_count, 3)
+        class Response:
+            url = 'https://example.org'
+            def __init__(self, fail): self.fail = fail; self.first = True
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self, n):
+                if self.first: self.first = False; return b'bad' if self.fail else b'ok'
+                if self.fail: raise ConnectionResetError('lost')
+                return b''
+        with tempfile.TemporaryDirectory() as d, patch.object(installer.urllib.request, 'urlopen', side_effect=[Response(True), Response(False)]), patch.object(installer.time, 'sleep'):
+            dest = Path(d)/'file'
+            installer.download('https://example.org', 10, dest)
+            self.assertEqual(dest.read_bytes(), b'ok')
+
+    def test_waits_for_install_lock_and_slot_without_upload(self):
+        answers = [dict(pid='123', boot='same'), dict(pid='slot', boot='same'), dict(pid=None, boot='same')]
+        with patch.object(installer, 'run_held', side_effect=answers), patch.object(installer.time, 'sleep'):
+            self.assertEqual(installer.wait_for_earlier_run(None, lambda _: None), 'same')
+
+    def test_preflight_refuses_unavailable_or_stuck_unit(self):
+        for held in (None, dict(pid='slot', boot='same')):
+            with patch.object(installer, 'run_held', return_value=held), self.assertRaises(RuntimeError):
+                installer.wait_for_earlier_run(None, lambda _: None, maximum=0)
+
+    def test_connection_loss_reports_restart_running_or_unknown(self):
+        for held, text in [(dict(pid=None,boot='new'),'restarted'), (dict(pid='slot',boot='same'),'still running'), (dict(pid=None,boot='same'),'may not have finished'), (None,'not answered')]:
+            with self.subTest(held=held), patch.object(installer, 'run_held', return_value=held), self.assertRaisesRegex(RuntimeError,text):
+                installer.lost_during_install(None, 'same', lambda _: None, maximum=0)
+
+    def test_upload_path_refuses_shell_input(self):
+        with self.assertRaisesRegex(ValueError, 'Unsafe staging'):
+            installer.kit_upload('unused', '/var/opt/mgu-deploy-kit-1; touch bad')
 
 if __name__=='__main__':unittest.main()

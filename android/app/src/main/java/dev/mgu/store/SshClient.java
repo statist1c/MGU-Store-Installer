@@ -74,6 +74,7 @@ public final class SshClient implements AutoCloseable {
                 if(!f.getPath().startsWith(service.getCacheDir().getCanonicalPath()+File.separator))throw new IOException("Invalid input file");
                 input=new FileInputStream(f);
             }else input=new ByteArrayInputStream(new byte[0]);
+            if(!session.isConnected())session.connect(20000);
             channel=(ChannelExec)session.openChannel("exec");channel.setCommand(command);channel.setInputStream(input);channel.setOutputStream(out);channel.setErrStream(err);channel.connect(20000);
             long deadline=android.os.SystemClock.elapsedRealtime()+timeout*1000L;
             while(!channel.isClosed()) {if(android.os.SystemClock.elapsedRealtime()>deadline)throw new IOException("SSH operation timed out. Remote work may still be running; inspect status before retrying.");Thread.sleep(100);}

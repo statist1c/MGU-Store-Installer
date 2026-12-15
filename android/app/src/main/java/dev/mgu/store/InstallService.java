@@ -27,7 +27,7 @@ public final class InstallService extends Service {
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n=new Notification.Builder(this,"install").setSmallIcon(dev.mgu.store.R.drawable.ic_status).setContentTitle("MGU Store Installer").setContentText("Head-unit operation in progress").setContentIntent(open).setOngoing(true).build();
         startForeground(1,n);
-        PowerManager.WakeLock lock=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"mgu:install");lock.acquire(75*60*1000L);
+        PowerManager.WakeLock lock=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"mgu:install");lock.acquire(135*60*1000L);
         worker.execute(()->{
             String action=intent.getStringExtra("action");
             try(SshClient ssh=new SshClient(this,intent.getStringExtra("host"),intent.getIntExtra("port",22),intent.getStringExtra("pass"),intent.getStringExtra("route"),intent.getBooleanExtra("legacy",false))){

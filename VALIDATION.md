@@ -1,3 +1,16 @@
+# v0.2.3 validation — 15 December 2026
+
+- Twenty-two Python regression tests passed on host Python 3.13 and inside the Android APK runtime. New cases cover bounded HTTP/network retries, replacement of partial downloads, permanent-error refusal, lock/slot waits, unavailable/stuck preflight, lost-connection diagnoses and unsafe stage rejection.
+- Upstream contract check passed against retained `9fe6b80e5e11c9aca48a367f10efc03f4293825e`: run/coding/restart/lock commands, upload template, source seed, ten tile-status cases, and the complete generated upload command with expanded-package space reserve.
+- Live catalog integration downloaded and checked all seven currently published artifacts (app-privacy 1.8.1, mgu-deploy 0.8.45, mgu-python 1.0.3, mgu-render 0.6.34, mgu-updater 0.8.86, mgu-uplink 0.7.29, robertn_store 0.9.60). The 23-member kit passed inspection. SSH was mocked; no head unit contacted.
+- Android assembleDebug, lint and instrumentation compilation passed. Lint has existing warnings and no errors.
+- In-place x86-64 emulator upgrade from v0.2.2 to v0.2.3 passed. Runtime smoke verified Python imports, bundled commands, SHA-256, private Phone-access URL validation, live GitHub HTTPS metadata and all 22 embedded regression tests.
+- APK legal-notice verification passed. APK signer matches prior supplied builds: certificate SHA-256 `8b7e339ac0b43580b6db9d5723d814c1df4102ca321db492b604c03eb60a4271`.
+- Reconnect code compiled and mocked backend outcomes passed; no physical SSH disconnect/reboot, head-unit shell guard, storage condition, install or network adapter was exercised on real hardware. No full UI regression claimed. Real-vehicle validation remains pending.
+- No GitHub Release created; release upload remains manual.
+
+---
+
 # v0.2.2 validation — 3 December 2026
 
 - Fifteen Python regression tests passed, including parallel-download failure cleanup and the single JSON status probe.

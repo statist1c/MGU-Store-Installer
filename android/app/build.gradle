@@ -4,12 +4,13 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'dev.mgu.store.installer'
-        minSdk 26; targetSdk 35; versionCode 4; versionName '0.2.2'
+        minSdk 26; targetSdk 35; versionCode 5; versionName '0.2.3'
         testInstrumentationRunner 'dev.mgu.store.SmokeTest'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/legalAssets')
+    sourceSets.androidTest.assets.srcDir rootProject.file('../tests')
     packaging { resources { excludes += ['META-INF/versions/**', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'] } }
 }
 chaquopy { defaultConfig { version = '3.13'; if (project.hasProperty('buildPythonPath')) { buildPython(project.property('buildPythonPath').toString()) } } }
