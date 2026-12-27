@@ -31,7 +31,7 @@ MAX_ARTIFACT = 160 * 1024 * 1024
 def download_once(url, maximum, dest=None, accept='application/octet-stream'):
     if not url.startswith('https://'):
         raise ValueError('Package downloads require HTTPS')
-    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.3'})
+    req = urllib.request.Request(url, headers={'Accept': accept, 'User-Agent': 'MGU-Store-Installer/0.2.4'})
     with urllib.request.urlopen(req, timeout=45) as response:
         if not response.url.startswith('https://'):
             raise ValueError('Refused insecure redirect')

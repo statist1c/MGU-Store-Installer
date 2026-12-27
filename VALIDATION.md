@@ -1,3 +1,17 @@
+# v0.2.4 validation — 27 December 2026
+
+- Twenty-two Python installer regression tests passed on the host and inside Android's embedded Python runtime.
+- Upstream contract check passed against retained `99acbdb62c56f51999ffccbb2dfcf21d56624c3b`: command constants, source seed, ten ID7/ID8 tile scenarios, and the complete generated upload command/expansion reserve.
+- Live catalog integration verified sizes/SHA-256 of all nine current published components, including Store fonts and guard. The generated kit had 30 members. SSH was mocked; no vehicle contacted.
+- Saved-log Android tests verified upstream-format filenames, path/query/newline rejection, byte-preserving gzip downloads, invalid-format rejection and archive-size limits. A server bound to the emulator's private IPv4 interface verified the exact GET route and bearer header; HTTP 200 succeeded, redirects were refused, and 401/404 produced the expected errors. This was simulated HTTP, not a head unit.
+- Android assembleDebug, lint and instrumentation compilation passed. Lint has existing warnings and no errors. No manifest permission changes.
+- In-place x86-64 emulator upgrade from v0.2.3 to v0.2.4 passed. Runtime smoke also passed SHA-256, Phone access URL validation and live GitHub HTTPS metadata.
+- The new Store-tab control was captured and visually inspected. End-to-end selection and saving through a real document provider, cancelled-save UI, dark-theme regression and physical phone routing were not fully exercised.
+- APK legal-notice verification passed. APK signer matches prior builds: certificate SHA-256 `8b7e339ac0b43580b6db9d5723d814c1df4102ca321db492b604c03eb60a4271`.
+- Real-car installation, SSH, logs, restart and network adapters remain unverified. The uppercase warning is retained.
+
+---
+
 # v0.2.3 validation — 15 December 2026
 
 - Twenty-two Python regression tests passed on host Python 3.13 and inside the Android APK runtime. New cases cover bounded HTTP/network retries, replacement of partial downloads, permanent-error refusal, lock/slot waits, unavailable/stuck preflight, lost-connection diagnoses and unsafe stage rejection.

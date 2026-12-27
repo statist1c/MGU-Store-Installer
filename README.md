@@ -4,14 +4,23 @@
 
 # MGU Store Installer
 
-Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.3**, 15 December 2026.
+Android companion and first-install client for [robertnisipeanu/mgu-store](https://github.com/robertnisipeanu/mgu-store). Version **0.2.4**, 27 December 2026.
 
-## Download v0.2.3
+## Download v0.2.4
 
-- [Android APK](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3.apk)
-- [Matching source ZIP](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-source.zip)
-- [SHA-256 checksums](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.3/MGU-Store-Installer-v0.2.3-SHA256SUMS.txt)
-- [Release page and notes](https://github.com/statist1c/MGU-Store-Installer/releases/tag/v0.2.3)
+- [Android APK](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.4/MGU-Store-Installer-v0.2.4.apk)
+- [Matching source ZIP](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.4/MGU-Store-Installer-v0.2.4-source.zip)
+- [SHA-256 checksums](https://github.com/statist1c/MGU-Store-Installer/releases/download/v0.2.4/MGU-Store-Installer-v0.2.4-SHA256SUMS.txt)
+- [Release page and notes](https://github.com/statist1c/MGU-Store-Installer/releases/tag/v0.2.4)
+
+## Changes in v0.2.4
+
+- Download saved head-unit diagnostic archives through **Store → Download saved head-unit log**, using the current upstream Phone access API.
+- Choose an archive reported by the head unit, then choose its destination with Android's file picker. Saved logs remain compressed as `.txt.gz`.
+- Accept only upstream archive filenames, refuse redirects, keep the access token in the request header and limit archives to upstream's 5.5 MiB maximum. No additional storage permission is needed.
+- Refresh the retained upstream installer to 26 December 2026. Current installations include upstream's new required Store fonts and guard packages automatically.
+
+The icon, update controls and uppercase real-vehicle warning are retained. The head unit must support saved logs and list an archive; use its **Store → Settings → Save logs** first. An older updater without saved archives shows an empty-list message. See [release notes](RELEASE-NOTES-v0.2.4.md).
 
 ## Changes in v0.2.3
 
@@ -50,6 +59,7 @@ Download the official APK from [GitHub Releases](https://github.com/statist1c/MG
 - Verify and pin the head unit's SHA-256 SSH host fingerprint before authenticating. Changed host keys are refused until explicitly verified again.
 - Install the public published MGU Store release directly from the phone. The Android port reads the release catalog, requires every selected artifact's size and SHA-256, verifies the deploy tool's own manifest, builds a staging kit and runs the release's deploy tool. It preserves upstream's required components and optional renderer/uplink selection. Newer installed versions are retained by `--skip-older`.
 - Read the deploy tool's status and request the upstream normal head-unit restart, with its install-lock check.
+- Download saved head-unit `.txt.gz` diagnostic archives listed by Phone access, with an Android file-picker destination.
 - View/export bounded session output. Installation runs in a foreground service with a wake lock.
 - Connect to existing **Phone access** for real component/source/account state and updater logs; add a GitHub source after probing its available channels, add an HTTPS catalog, add a GitHub token, and remove non-built-in sources/accounts.
 
@@ -118,7 +128,7 @@ adb shell am instrument -w dev.mgu.store.installer.test/dev.mgu.store.SmokeTest
 
 The non-vehicle integration check `python tools/verify_published_release.py` downloads current public packages, validates them and inspects a generated kit with a mocked SSH adapter. It never connects to a vehicle.
 
-Source reference: upstream commit **9fe6b80e5e11c9aca48a367f10efc03f4293825e**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
+Source reference: upstream commit **99acbdb62c56f51999ffccbb2dfcf21d56624c3b**. `vendor/mgu-install.js` is retained for audit. `upstream_commands.json` contains its verbatim `RUN_SH`, `CODING_CHECK` and `RESTART` constants; `sources.json` comes from upstream. Android orchestration is in `installer.py`; SSH and UI are native Java.
 
 Differences from the computer installer: public catalog releases only, every artifact must have a SHA-256 (no legacy release-list fallback), explicit IPv4 host/network selection, and a coding check must positively return `ok`. Missing or unrecognized coding checks stop installation. No private release download, USB repository creation/import, token bootstrapping during installation or automatic restart. The app interprets the deploy tool’s service/tile status and flags missing or malformed status as unverified; confirm the result on the head-unit screen.
 

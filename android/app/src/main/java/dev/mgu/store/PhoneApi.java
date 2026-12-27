@@ -26,6 +26,34 @@ final class PhoneApi {
         c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(25000);c.setRequestProperty("Authorization","Bearer "+access.token);
         try{
             if(body!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
+            requireSuccess(c);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(bytes.size()+n>8*1024*1024)throw new IOException("Response too large");bytes.write(b,0,n);}}
+            JSONObject reply=new JSONObject(bytes.toString("UTF-8"));if(reply.has("error")&&!reply.isNull("error"))throw new IOException(reply.optString("error"));return reply;
+        }finally{c.disconnect();}
+    }
+    static final int MAX_SAVED_LOG = (5 * 1024 * 1024) + (512 * 1024);
+    static boolean savedLogName(String name){
+        return name!=null&&name.matches("mgu-logs-[0-9]{4,9}-[0-9]{8}T[0-9]{6}Z\\.txt\\.gz");
+    }
+    static byte[] readSavedLog(InputStream in)throws IOException{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] chunk=new byte[8192];int count;
+        while((count=in.read(chunk))!=-1){
+            if(count>MAX_SAVED_LOG-bytes.size())throw new IOException("Saved log archive is too large.");
+            bytes.write(chunk,0,count);
+        }
+        byte[] data=bytes.toByteArray();
+        if(data.length<2||(data[0]&255)!=31||(data[1]&255)!=139)throw new IOException("The head unit did not return a gzip log archive.");
+        return data;
+    }
+    static byte[] savedLog(Access access,android.net.Network network,String name)throws Exception{
+        if(!savedLogName(name))throw new IOException("Invalid saved log name.");
+        URL url=new URL(access.base+"/api/saved?name="+name);
+        HttpURLConnection c=(HttpURLConnection)(network==null?url.openConnection():network.openConnection(url));
+        c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(25000);
+        c.setRequestProperty("Authorization","Bearer "+access.token);c.setRequestProperty("Accept-Encoding","identity");
+        try{requireSuccess(c);try(InputStream in=c.getInputStream()){return readSavedLog(in);}}finally{c.disconnect();}
+    }
+    private static void requireSuccess(HttpURLConnection c)throws Exception{
             int code=c.getResponseCode();
             if(code!=200){
                 if(code==401)throw new IOException("Phone access token expired. Turn Phone access on again and paste its new link.");
@@ -36,8 +64,6 @@ final class PhoneApi {
                 }catch(Exception ignored){}
                 throw new IOException("Phone access returned HTTP "+code+(detail.isEmpty()?"":": "+detail));
             }
-            ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(bytes.size()+n>8*1024*1024)throw new IOException("Response too large");bytes.write(b,0,n);}}
-            JSONObject reply=new JSONObject(bytes.toString("UTF-8"));if(reply.has("error")&&!reply.isNull("error"))throw new IOException(reply.optString("error"));return reply;
-        }finally{c.disconnect();}
     }
+
 }

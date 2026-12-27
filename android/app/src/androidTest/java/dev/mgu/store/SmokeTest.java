@@ -17,6 +17,7 @@ public final class SmokeTest extends Instrumentation {
         if(!access.base.equals("http://172.16.222.97:8470"))throw new AssertionError("Base URL");
         try{new PhoneApi.Access("http://example.org/#t=0123456789abcdef0123456789abcdef");throw new AssertionError("Public host accepted");}catch(java.io.IOException expected){}
         if(PhoneApi.privateAddress("192.168.1.999"))throw new AssertionError("Bad IP accepted");
+        PhoneApiTest.run();
         PyObject release=module.callAttr("download","https://api.github.com/repos/robertnisipeanu/mgu-store/releases/tags/catalog",8*1024*1024,null,"application/vnd.github+json");
         if(!release.toString().contains("catalog.json"))throw new AssertionError("Live catalog metadata unavailable");
         java.io.File tests=new java.io.File(getTargetContext().getFilesDir(),"runtime-tests");tests.mkdirs();
@@ -31,6 +32,12 @@ public final class SmokeTest extends Instrumentation {
         android.graphics.drawable.Drawable drawable=getTargetContext().getDrawable(R.drawable.ic_mgu_foreground);
         drawable.setBounds(0,0,512,512);drawable.draw(new android.graphics.Canvas(icon));
         try(java.io.FileOutputStream out=getTargetContext().openFileOutput("icon-preview.png",0)){icon.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
-        result.putString("stream","PASS: embedded Python import, bundled upstream scripts, SHA-256, phone URL validation, live HTTPS GitHub metadata and 22 embedded installer regression tests\n");finish(Activity.RESULT_OK,result);
+        android.content.Intent preview=new android.content.Intent(getTargetContext(),MainActivity.class).putExtra("preview",true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        MainActivity activity=(MainActivity)startActivitySync(preview);
+        runOnMainSync(()->activity.select(1));waitForIdleSync();android.os.SystemClock.sleep(300);
+        runOnMainSync(()->activity.pages[1].fullScroll(android.view.View.FOCUS_DOWN));waitForIdleSync();android.os.SystemClock.sleep(300);
+        android.graphics.Bitmap screen=getUiAutomation().takeScreenshot();
+        if(screen!=null)try(java.io.FileOutputStream out=getTargetContext().openFileOutput("store-v024-preview.png",0)){screen.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
+        result.putString("stream","PASS: embedded Python import, bundled upstream scripts, SHA-256, phone URL validation, live HTTPS GitHub metadata 22 embedded installer regression tests and saved-log HTTP fixtures\n");finish(Activity.RESULT_OK,result);
     }catch(Throwable e){result.putString("stream","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}}
 }

@@ -1,3 +1,23 @@
+# Upstream review — 27 December 2026
+
+Compared v0.2.3's pinned `9fe6b80e5e11c9aca48a367f10efc03f4293825e` with upstream `99acbdb62c56f51999ffccbb2dfcf21d56624c3b` (26 December 2026).
+
+## Android changes in v0.2.4
+
+The Store tab can retrieve the head unit's saved diagnostic archives. It refreshes /api/state, accepts filenames matching upstream savedLogRe, and offers only that reported list. GET /api/saved?name= uses the existing private-address Phone access connection and bearer header; redirects are refused. Binary responses are capped at upstream savedLogMax (5.5 MiB) and checked for gzip magic, then saved through Android's document picker. The compressed file is preserved, without extracting it or persisting its access token. Archive hashes are not supplied by upstream; the gzip signature check is a format check, not an authenticity claim. A cancelled save clears the in-memory archive. No manifest permissions changed.
+
+The retained installer source is refreshed. Its first-install command constants, source seed, lock/upload guard and tile-status logic remain identical to v0.2.3 and pass the retained contract tests. New computer-only USB-repository filename, title and recovery fixes do not map to Android features; no offline USB repository flow is added.
+
+## Published components
+
+Live verification used app-privacy 1.8.4, mgu-deploy 0.8.55, mgu-python 1.0.5, mgu-render 0.8.7, mgu-store-fonts 1.0.0, mgu-store-guard 1.0.1, mgu-updater 0.8.99, mgu-uplink 0.7.37 and robertn_store 0.9.66. The two new non-optional packages are already selected by the catalog-based installer. Head-unit rendering, Store, deploy and networking changes arrive through those original packages, rather than duplicate Android implementations.
+
+## Validation and limits
+
+See VALIDATION.md. Tests use an emulator and a private-address HTTP fixture, not a head unit. Real head-unit logs, physical phone routing, vehicle installation/restart and SSH negotiation remain unverified. The uppercase warning and selected icon remain.
+
+---
+
 # Upstream review — 15 December 2026
 
 Compared v0.2.2's pinned `92de68eb324bbfea0ea0ce6c592e94129d29a341` with current upstream `9fe6b80e5e11c9aca48a367f10efc03f4293825e` (14 December 2026).
